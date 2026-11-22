@@ -1,0 +1,108 @@
+{
+  "os":  "Linux-5.15.0-181-generic-x86_64-with-glibc2.35",
+  "python":  "CPython 3.13.13",
+  "startedAt":  "2026-11-21T13:43:03.504546Z",
+  "args":  [
+    "--batch_size",
+    "1",
+    "--save_path",
+    "/work/cvcs2026/blood_overflow/weights/Hemo_Cholec_SurgBlood_finetune_v6",
+    "--data_path",
+    "/work/cvcs2026/blood_overflow/03_processed/Hemo_Cholec_splitted/",
+    "--test_data_path",
+    "/work/cvcs2026/blood_overflow/03_processed/Hemo_Cholec_splitted/",
+    "--surgblood_path",
+    "/work/cvcs2026/blood_overflow/03_processed/SurgBlood_splitted/",
+    "--run_name",
+    "finetuning_v6(hemo_cholec+surgblood_points)",
+    "--base_lr",
+    "6e-5",
+    "--point_lr",
+    "6e-5",
+    "--encoder_lr",
+    "2e-6",
+    "--memory_lr",
+    "0",
+    "--balance",
+    "--max_epochs",
+    "20"
+  ],
+  "program":  "/homes/mgualtieri01/cvcs2026/SurgPilot/models/blood_det/trainAndEvaluate_v6.py",
+  "codePath":  "models/blood_det/trainAndEvaluate_v6.py",
+  "codePathLocal":  "models/blood_det/trainAndEvaluate_v6.py",
+  "git":  {
+    "remote":  "https://github.com/ferraro-luca/SurgPilot.git",
+    "commit":  "b03d049331682fd0d4a190f54da349ec60ef7447"
+  },
+  "email":  "316878@studenti.unimore.it",
+  "root":  "/homes/mgualtieri01/cvcs2026/SurgPilot",
+  "host":  "germano",
+  "executable":  "/homes/mgualtieri01/cvcs2026/SurgPilot/venv/bin/python3",
+  "cpu_count":  10,
+  "cpu_count_logical":  20,
+  "gpu":  "NVIDIA GeForce RTX 2080 Ti",
+  "gpu_count":  1,
+  "disk":  {
+    "/":  {
+      "total":  "981810135040",
+      "used":  "115419840512"
+    }
+  },
+  "memory":  {
+    "total":  "67073613824"
+  },
+  "cpu":  {
+    "model":  "Intel(R) Core(TM) i9-9820X CPU @ 3.30GHz"
+  },
+  "gpu_nvidia":  [
+    {
+      "name":  "NVIDIA GeForce RTX 2080 Ti",
+      "memoryTotal":  "11811160064",
+      "cudaCores":  4352,
+      "architecture":  "Turing",
+      "uuid":  "GPU-fb0602c4-1c17-cb3b-f0cd-b6f696944c15",
+      "pciBusId":  "00000000:68:00.0",
+      "numaNode":  0
+    }
+  ],
+  "cudaVersion":  "12.2",
+  "slurm":  {
+    "cluster_name":  "aimagelab",
+    "conf":  "/etc/slurm/slurm.conf",
+    "cpus_on_node":  "8",
+    "cpus_per_task":  "8",
+    "gpus_on_node":  "1",
+    "gtids":  "0",
+    "job_account":  "cvcs2026",
+    "job_cpus_per_node":  "8",
+    "job_end_time":  "1795354902",
+    "job_gid":  "44378",
+    "job_gpus":  "1",
+    "job_id":  "219736",
+    "job_name":  "training",
+    "job_nodelist":  "germano",
+    "job_num_nodes":  "1",
+    "job_partition":  "all_usr_prod",
+    "job_qos":  "all_qos_sprod",
+    "job_start_time":  "1795268502",
+    "job_uid":  "92552",
+    "job_user":  "mgualtieri01",
+    "jobid":  "219736",
+    "localid":  "0",
+    "mem_per_node":  "49152",
+    "nnodes":  "1",
+    "nodeid":  "0",
+    "nodelist":  "germano",
+    "oom_kill_step":  "0",
+    "prio_process":  "0",
+    "procid":  "0",
+    "submit_dir":  "/homes/mgualtieri01/cvcs2026/SurgPilot",
+    "submit_host":  "ailb-login-03",
+    "task_pid":  "69435",
+    "tasks_per_node":  "1",
+    "topology_addr":  "sw-01-25.sw-02-25.sw-03-25..sw-03-10.germano",
+    "topology_addr_pattern":  "switch.switch.switch.switch.switch.node",
+    "tres_per_task":  "cpu=8"
+  },
+  "writerId":  "01a1fe58-a062-79c7-9c08-30c59c4e335b"
+}
