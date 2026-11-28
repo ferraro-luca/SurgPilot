@@ -121,23 +121,53 @@ Fino alla v7 il miglioramento è arrivato dall'adattamento dei pesi. Qui si camb
 
 ---
 
+## v8: heatmap del punto di sanguinamento (esplorativa)
+
+Si parte dai **pesi della v7 dalla baseline** e si cambia il modo in cui il modello **localizza il punto di sanguinamento**, che è la sua parte più debole.
+
+**Come funziona oggi il punto.** Il ramo del punto contiene un decoder dello stesso tipo di SAM, che produce due uscite:
+
+- un piccolo MLP che restituisce direttamente **due numeri, le coordinate (x, y)** del punto. È il metodo usato da BlooDet;
+- una **mappa 128×128**, che il decoder calcola ma che BlooDet **scarta**: non viene mai usata né allenata.
+
+**Cosa cambia nella v8.** La mappa 128×128 viene allenata come **heatmap**: una mappa che si "illumina" dove si trova il punto di sanguinamento.
+
+- **Target:** per ogni frame con il punto annotato si costruisce una piccola macchia gaussiana centrata sul punto vero. Nei frame senza punto il target è una mappa tutta a zero.
+- **Loss:** la heatmap viene confrontata con il target con una *focal loss*, la loss standard per questo tipo di mappe (CenterNet). Come per gli altri termini del punto, è attiva **solo sulle clip SurgBlood**, le uniche con i punti annotati.
+- **Avvio graduale:** la mappa non è mai stata allenata, quindi il peso della sua loss sale da 0 a 1 nelle prime 2 epoche, per non disturbare il resto della rete mentre impara.
+- **L'MLP resta** e continua a essere allenato come prima: heatmap e MLP imparano insieme, dallo stesso decoder.
+
+**Tre modi di leggere il punto.** Dallo stesso modello si possono ricavare tre punti diversi:
+
+| Lettura | Come si ottiene il punto |
+|---|---|
+| **MLP** | le coordinate dell'MLP, come nella v7 |
+| **Heatmap** | il picco della heatmap |
+| **Fusione** | la media tra MLP e heatmap, con più peso alla heatmap quando il suo picco è netto |
+
+**Il click alla maschera.** Il punto viene usato anche come click per il decoder della maschera. **Durante il training il click arriva sempre dall'MLP**: all'inizio la heatmap non sa ancora nulla e darebbe click casuali, che peggiorerebbero la maschera. Nel test si prova invece il click da tutte le letture, più un **oracolo** (il punto vero, dalle annotazioni) che indica quanto potrebbe guadagnare la maschera con un punto perfetto.
+
+Il resto è come nella v7 dalla baseline: stessi dati e bilanciamento, interruttore spento, loss della maschera. L'encoder è **congelato** e si allenano decoder della maschera, edge generator e ramo del punto, per 20 epoche.
+
+**Perché:** l'MLP comprime l'intera immagine in due numeri e perde l'informazione spaziale, e infatti il punto è poco preciso (PCK-2 al 14–18%). Con la heatmap ogni pixel riceve un segnale di supervisione, ed è l'approccio standard per localizzare punti (stima della posa, landmark anatomici). La versione è **esplorativa**: serve a scegliere quale lettura del punto usare, e se dare alla maschera il click da MLP, heatmap o fusione. La scelta verrà poi applicata in una versione ufficiale allenata dalla baseline.
+
 ## Matrice riassuntiva
 
-| | v1 | v2 | v3 | v4 | v5 | v6 | v7 cascata | v7 baseline | Controllo | D1 | D2 |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| **Dati** | CholecSeg8k | Hemo_Cholec | Hemo_Cholec | Hemo_Cholec | Hemo_Cholec | Hemo_Cholec + SurgBlood | Hemo_Cholec + SurgBlood | Hemo_Cholec + SurgBlood | Hemo_Cholec + SurgBlood | Hemo_Cholec + SurgBlood | Hemo_Cholec + SurgBlood |
-| **Pesi di partenza** | Pretrain | Pretrain | Pretrain | Pretrain | Pretrain | Pretrain | **v6** | Pretrain | **v6** | Pretrain (teste) | Pretrain (teste) |
-| **Encoder** | Hiera-B+ | Hiera-B+ | Hiera-B+ | Hiera-B+ | Hiera-B+ | Hiera-B+ | Hiera-B+ | Hiera-B+ | Hiera-B+ | **DINOv3 chirurgico** | **DINOv3 chirurgico** |
-| **Decoder maschera + edge** | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| **Encoder allenato** | — | — | 18–23 + neck (6e-6) | 18–23 + neck (6e-6) | 18–23 + neck (2e-6) | 18–23 + neck (2e-6) | 18–23 + neck (2e-6) | 18–23 + neck (2e-6) | 18–23 + neck (2e-6) | solo piramide + neck nuovi | piramide + neck + ultimi 3 blocchi (2e-6) |
-| **Memoria SAM 2** | — | — | — | — | ✓ (5e-6) | — | — | — | — | — | — |
-| **Rami del punto** | — | — | — | — | — | ✓ (6e-5) | ✓ (6e-5) | ✓ (6e-5) | ✓ (6e-5) | ✓ (6e-5) | ✓ (6e-5) |
-| **Loss maschera** | Focal + Dice | Focal + Dice | Focal + Dice | + Lovász / Soft IoU | Focal + Dice | Focal + Dice | Focal + Dice | Focal + Dice | Focal + Dice | Focal + Dice | Focal + Dice |
-| **Peso edge** | 0,5 | 1,0 | 0,5 | 0,5 | 0,5 | 0,5 | 0,5 | 0,5 | 0,5 | 0,5 | 0,5 |
-| **Loss del punto** | — | — | — | — | — | ✓ (solo SurgBlood) | ✓ (solo SurgBlood) | ✓ (solo SurgBlood) | ✓ (solo SurgBlood) | ✓ (solo SurgBlood) | ✓ (solo SurgBlood) |
-| **Augmentation** | — | — | — | — | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
-| **Interruttore punto → maschera** | attivo | attivo | attivo | attivo | attivo | attivo | **spento** | **spento** | attivo | **spento** | **spento** |
-| **Epoche** | 20 | 20 | 20 | 20 | 20 | 20 | 20 (+20 della v6) | 20 | 20 (+20 della v6) | 25 (2 warm-up) | 25 (2 warm-up) |
+| | v1 | v2 | v3 | v4 | v5 | v6 | v7 cascata | v7 baseline | Controllo | D1 | D2 | v8 |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| **Dati** | CholecSeg8k | Hemo_Cholec | Hemo_Cholec | Hemo_Cholec | Hemo_Cholec | Hemo_Cholec + SurgBlood | Hemo_Cholec + SurgBlood | Hemo_Cholec + SurgBlood | Hemo_Cholec + SurgBlood | Hemo_Cholec + SurgBlood | Hemo_Cholec + SurgBlood | Hemo_Cholec + SurgBlood |
+| **Pesi di partenza** | Pretrain | Pretrain | Pretrain | Pretrain | Pretrain | Pretrain | **v6** | Pretrain | **v6** | Pretrain (teste) | Pretrain (teste) | **v7 baseline** |
+| **Encoder** | Hiera-B+ | Hiera-B+ | Hiera-B+ | Hiera-B+ | Hiera-B+ | Hiera-B+ | Hiera-B+ | Hiera-B+ | Hiera-B+ | **DINOv3 chirurgico** | **DINOv3 chirurgico** | Hiera-B+ |
+| **Decoder maschera + edge** | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| **Encoder allenato** | — | — | 18–23 + neck (6e-6) | 18–23 + neck (6e-6) | 18–23 + neck (2e-6) | 18–23 + neck (2e-6) | 18–23 + neck (2e-6) | 18–23 + neck (2e-6) | 18–23 + neck (2e-6) | solo piramide + neck nuovi | piramide + neck + ultimi 3 blocchi (2e-6) | — (congelato) |
+| **Memoria SAM 2** | — | — | — | — | ✓ (5e-6) | — | — | — | — | — | — | — |
+| **Rami del punto** | — | — | — | — | — | ✓ (6e-5) | ✓ (6e-5) | ✓ (6e-5) | ✓ (6e-5) | ✓ (6e-5) | ✓ (6e-5) | ✓ (6e-5) + **heatmap** |
+| **Loss maschera** | Focal + Dice | Focal + Dice | Focal + Dice | + Lovász / Soft IoU | Focal + Dice | Focal + Dice | Focal + Dice | Focal + Dice | Focal + Dice | Focal + Dice | Focal + Dice | Focal + Dice |
+| **Peso edge** | 0,5 | 1,0 | 0,5 | 0,5 | 0,5 | 0,5 | 0,5 | 0,5 | 0,5 | 0,5 | 0,5 | 0,5 |
+| **Loss del punto** | — | — | — | — | — | ✓ (solo SurgBlood) | ✓ (solo SurgBlood) | ✓ (solo SurgBlood) | ✓ (solo SurgBlood) | ✓ (solo SurgBlood) | ✓ (solo SurgBlood) | ✓ + **heatmap** (solo SurgBlood) |
+| **Augmentation** | — | — | — | — | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ | ✓ |
+| **Interruttore punto → maschera** | attivo | attivo | attivo | attivo | attivo | attivo | **spento** | **spento** | attivo | **spento** | **spento** | **spento** |
+| **Epoche** | 20 | 20 | 20 | 20 | 20 | 20 | 20 (+20 della v6) | 20 | 20 (+20 della v6) | 25 (2 warm-up) | 25 (2 warm-up) | 20 (+20 della v7 baseline) |
 
 L'ablazione dell'interruttore morbido non compare nella matrice: usa i pesi della v7 in cascata e cambia solo il comportamento in inferenza.
 
@@ -253,9 +283,38 @@ Le due sorgenti hanno prestazioni simili (meno di 1 punto di differenza): il fin
 
 ## 6. Cambio di encoder (D1, D2)
 
-*In corso.* I risultati verranno confrontati con la **v7 dalla baseline** (SurgBlood 78,31 / 64,35, Hemo_Cholec 76,84 / 62,39), che ha la stessa ricetta di training e la stessa inizializzazione delle teste.
+**Tabella 5.** Encoder DINOv3 chirurgico contro Hiera-B+, con la stessa ricetta di training (test set).
 
-## 7. Limiti
+| Modello | Checkpoint | SurgBlood Dice | SurgBlood IoU | PCK-2 / 5 / 10 | FP frame vuoti | Hemo_Cholec Dice | Hemo_Cholec IoU |
+|---|---|---|---|---|---|---|---|
+| **v7 dalla baseline (Hiera)** | best (ep. 6) | **78,31** | **64,35** | 16,0 / **57,3** / **86,3** | 93,8 | 76,84 | 62,39 |
+| v7 dalla baseline (Hiera) | last | 77,72 | 63,56 | 16,1 / 54,5 / 84,7 | 93,8 | **78,47** | **64,56** |
+| D1: DINOv3 congelato | best (ep. 2) | 67,17 | 50,57 | 0,8 / 4,8 / 23,1 | 100 | 74,91 | 59,88 |
+| D1: DINOv3 congelato | last | 61,22 | 44,11 | 7,9 / 34,9 / 68,2 | 83,2 | 77,75 | 63,60 |
+| D2: ultimi 3 blocchi sbloccati | best (ep. 14) | 57,81 | 40,65 | 7,4 / 33,8 / 66,2 | 89,4 | 77,41 | 63,15 |
+| D2: ultimi 3 blocchi sbloccati | last | 57,53 | 40,38 | 8,4 / 33,3 / 72,5 | 61,1 | 77,60 | 63,40 |
+
+**Osservazioni.**
+
+- **Su SurgBlood DINOv3 è nettamente peggiore:** il miglior risultato (D1 best, 67,17) è 11 punti sotto Hiera, D2 oltre 20 punti sotto. Anche il punto peggiora molto (PCK-5 circa 33 contro circa 57). In validazione SurgBlood era rimasto intorno a 0,45 per tutto il training, contro 0,89 di Hiera.
+- **Su Hemo_Cholec DINOv3 è alla pari con Hiera** (77,4–77,8 contro 76,8–78,5).
+- **Più il modello si allena, peggio va su SurgBlood.** Il risultato migliore di D1 è all'epoca 2, quando le teste erano ancora quelle originali di BlooDet; poi, mentre si adattano alle nuove feature, SurgBlood scende (67 → 61). Sbloccare anche l'encoder (D2) peggiora ancora.
+- **Il modello impara, ma non generalizza su SurgBlood:** nelle ultime epoche la loss di training della maschera su SurgBlood è vicina a quella di Hiera (0,23 contro 0,19), e su Hemo_Cholec è addirittura più bassa (0,09 contro 0,13).
+
+**Interpretazione.** Il confronto su SurgBlood non è alla pari. Encoder e teste di BlooDet sono stati allenati dagli autori su SurgBlood per un training completo; con DINOv3 le teste devono re-imparare SurgBlood su feature nuove in 23 epoche, con metà delle clip per epoca, e perdono gran parte di ciò che sapevano. Su Hemo_Cholec, dove anche Hiera è stato adattato solo con i nostri fine-tuning, i due encoder si equivalgono.
+
+**Conclusione.** Il cambio di encoder non porta vantaggi con il nostro budget di training: il preaddestramento chirurgico da solo non compensa la perdita del training originale su SurgBlood. La direzione DINOv3 viene abbandonata e si torna a Hiera-B+.
+
+## 7. Heatmap del punto (v8)
+
+*In corso.* Verranno riportati, sullo stesso checkpoint:
+
+- il PCK delle tre letture del punto (MLP, heatmap, fusione);
+- il Dice su SurgBlood e Hemo_Cholec con il click alla maschera da MLP, heatmap, fusione e oracolo (punto vero).
+
+Il riferimento è la **v7 dalla baseline**, punto di partenza della v8.
+
+## 8. Limiti
 
 - **Test di Hemo_Cholec piccolo.** 4 video: le differenze sotto 1–1,5 punti di Dice non sono affidabili.
 - **Validazione di SurgBlood ottimista.** Lo split di validazione è stato visto da BlooDet-Pretrain. Le stime di esistenza del punto e di falsi positivi sui frame vuoti fatte in validazione non corrispondono a quelle del test, e la scelta del checkpoint "best" ne risente.
