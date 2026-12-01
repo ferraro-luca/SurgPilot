@@ -1,0 +1,202 @@
+_wandb:
+    value:
+        cli_version: 0.31.0
+        e:
+            01a226e8-564b-73bc-9058-d37ca56fbd4c:
+                args:
+                    - --batch_size
+                    - "1"
+                    - --save_path
+                    - /work/cvcs2026/blood_overflow/weights/Hemo_Cholec_SurgBlood_finetune_v8_baseline
+                    - --init_ckpt
+                    - /work/cvcs2026/blood_overflow/weights/BlooDet-Pretrain
+                    - --data_path
+                    - /work/cvcs2026/blood_overflow/03_processed/Hemo_Cholec_splitted/
+                    - --test_data_path
+                    - /work/cvcs2026/blood_overflow/03_processed/Hemo_Cholec_splitted/
+                    - --surgblood_path
+                    - /work/cvcs2026/blood_overflow/03_processed/SurgBlood_splitted/
+                    - --run_name
+                    - finetuning_v8_baseline(pretrain_heatmap)
+                    - --base_lr
+                    - "6e-5"
+                    - --point_lr
+                    - "6e-5"
+                    - --encoder_lr
+                    - "2e-6"
+                    - --memory_lr
+                    - "0"
+                    - --heatmap_weight
+                    - "1.0"
+                    - --heatmap_warmup_epochs
+                    - "2"
+                    - --heatmap_sigma
+                    - "2.0"
+                    - --select
+                    - dice_pck
+                    - --balance
+                    - --max_epochs
+                    - "20"
+                codePath: models/blood_det/trainAndEvaluate_v8.py
+                codePathLocal: models/blood_det/trainAndEvaluate_v8.py
+                cpu:
+                    model: Intel(R) Xeon(R) Gold 6226R CPU @ 2.90GHz
+                cpu_count: 32
+                cpu_count_logical: 64
+                cudaVersion: "13.4"
+                disk:
+                    /:
+                        total: "210241560576"
+                        used: "49764442112"
+                email: 316878@studenti.unimore.it
+                executable: /homes/mgualtieri01/cvcs2026/SurgPilot/venv/bin/python3
+                git:
+                    commit: 21ff53adeaf7e1bc44a62941750173681807ba4f
+                    remote: https://github.com/ferraro-luca/SurgPilot.git
+                gpu: Quadro RTX 5000
+                gpu_count: 1
+                gpu_nvidia:
+                    - architecture: Turing
+                      cudaCores: 3072
+                      memoryTotal: "17179869184"
+                      name: Quadro RTX 5000
+                      numaNode: 1
+                      pciBusId: 00000000:89:00.0
+                      uuid: GPU-bd393074-8fd6-8ebe-630e-8d2a99dbbe21
+                host: gervasoni
+                memory:
+                    total: "404319371264"
+                os: Linux-6.8.0-149-generic-x86_64-with-glibc2.35
+                program: /homes/mgualtieri01/cvcs2026/SurgPilot/models/blood_det/trainAndEvaluate_v8.py
+                python: CPython 3.13.13
+                root: /homes/mgualtieri01/cvcs2026/SurgPilot
+                slurm:
+                    cluster_name: aimagelab
+                    conf: /etc/slurm/slurm.conf
+                    cpus_on_node: "8"
+                    cpus_per_task: "8"
+                    gpus_on_node: "1"
+                    gtids: "0"
+                    job_account: cvcs2026
+                    job_cpus_per_node: "8"
+                    job_end_time: "1796035483"
+                    job_gid: "44378"
+                    job_gpus: "1"
+                    job_id: "229303"
+                    job_name: v8_baseline
+                    job_nodelist: gervasoni
+                    job_num_nodes: "1"
+                    job_partition: all_usr_prod
+                    job_qos: all_qos_sprod
+                    job_start_time: "1795949083"
+                    job_uid: "92552"
+                    job_user: mgualtieri01
+                    jobid: "229303"
+                    localid: "0"
+                    mem_per_node: "49152"
+                    nnodes: "1"
+                    nodeid: "0"
+                    nodelist: gervasoni
+                    oom_kill_step: "0"
+                    prio_process: "0"
+                    procid: "0"
+                    submit_dir: /homes/mgualtieri01/cvcs2026/SurgPilot
+                    submit_host: ailb-login-03
+                    task_pid: "2640622"
+                    tasks_per_node: "1"
+                    topology_addr: sw-01-25....sw-01-25-ports.gervasoni
+                    topology_addr_pattern: switch.switch.switch.switch.switch.node
+                    tres_per_task: cpu=8
+                startedAt: "2026-11-29T10:44:50.366584Z"
+                writerId: 01a226e8-564b-73bc-9058-d37ca56fbd4c
+        m: []
+        python_version: 3.13.13
+        t:
+            "1":
+                - 1
+                - 41
+                - 50
+            "2":
+                - 1
+                - 41
+                - 50
+            "3":
+                - 2
+                - 3
+                - 13
+                - 15
+                - 16
+                - 41
+                - 61
+            "4": 3.13.13
+            "5": 0.31.0
+            "12": 0.31.0
+            "13": linux-x86_64
+AdamW:
+    value: false
+architecture:
+    value: BlooDet-SAM2
+balance:
+    value: true
+balanced_sampling:
+    value: true
+base_lr:
+    value: 6e-05
+batch_size:
+    value: 1
+clip_augmentation:
+    value: true
+data_path:
+    value: /work/cvcs2026/blood_overflow/03_processed/Hemo_Cholec_splitted/
+debug_steps:
+    value: 0
+edge_weight:
+    value: 0.5
+encoder_lr:
+    value: 2e-06
+exist_weight:
+    value: 1
+frames_length:
+    value: 8
+heatmap_sigma:
+    value: 2
+heatmap_warmup_epochs:
+    value: 2
+heatmap_weight:
+    value: 1
+img_size:
+    value: 512
+init_ckpt:
+    value: /work/cvcs2026/blood_overflow/weights/BlooDet-Pretrain
+max_epochs:
+    value: 20
+memory_lr:
+    value: 0
+no_augment:
+    value: false
+overlap:
+    value: 7
+point_gate:
+    value: "off"
+point_gates_mask:
+    value: false
+point_lr:
+    value: 6e-05
+point_weight:
+    value: 1
+run_name:
+    value: finetuning_v8_baseline(pretrain_heatmap)
+save_path:
+    value: /work/cvcs2026/blood_overflow/weights/Hemo_Cholec_SurgBlood_finetune_v8_baseline
+select:
+    value: dice_pck
+selection_metric:
+    value: mean(Dice Hemo_Cholec val, Dice SurgBlood val, PCK5 fusion SurgBlood val)
+snapshot:
+    value: null
+surgblood_path:
+    value: /work/cvcs2026/blood_overflow/03_processed/SurgBlood_splitted/
+test_data_path:
+    value: /work/cvcs2026/blood_overflow/03_processed/Hemo_Cholec_splitted/
+warmup:
+    value: false
